@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIRE | Vision to Real</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Noto+Sans+JP:wght@200;300;400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#07080f;--deep:#0c0e1c;--navy:#0f1224;--panel:#121526;
+  --gold:#c9a84c;--gold-l:#e8c97a;--gold-p:#f5e9c8;
+  --white:#faf9f6;--muted:#55596e;
+  --bd:rgba(201,168,76,.14);--bdd:rgba(255,255,255,.05);
+}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--white);font-family:'Noto Sans JP',sans-serif;font-weight:200;overflow-x:hidden;cursor:none}
+
+/* ━━ CURSOR ━━ */
+#cur,#cur2{position:fixed;pointer-events:none;z-index:9999;border-radius:50%;transform:translate(-50%,-50%)}
+#cur{width:8px;height:8px;background:var(--gold);transition:width .25s,height .25s,background .2s}
+#cur2{width:36px;height:36px;border:1px solid rgba(201,168,76,.4);transition:all .12s ease-out}
+body.hovering #cur{width:14px;height:14px;background:var(--gold-l)}
+body.hovering #cur2{width:54px;height:54px;border-color:rgba(201,168,76,.7)}
+
+/* ━━ LOADER ━━ */
+#ld{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;transition:opacity 1s,visibility 1s}
+#ld.out{opacity:0;visibility:hidden}
+.ll{font-family:'Cinzel',serif;font-size:clamp(3rem,9vw,7rem);letter-spacing:.55em;display:flex;overflow:hidden}
+.ll span{display:inline-block;opacity:0;transform:translateY(110%);animation:rise .7s cubic-bezier(.16,1,.3,1) forwards}
+.ll span:nth-child(1){animation-delay:.1s}.ll span:nth-child(2){animation-delay:.2s}
+.ll span:nth-child(3){animation-delay:.3s}.ll span:nth-child(4){animation-delay:.4s}
+@keyframes rise{to{opacity:1;transform:translateY(0)}}
+.ls{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.95rem;letter-spacing:.3em;color:var(--gold);opacity:0;animation:fi .5s .8s forwards;margin-top:.9rem}
+.lb{width:200px;height:1px;background:rgba(255,255,255,.07);margin-top:2rem;overflow:hidden}
+.lbf{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold-l));transition:width 1.8s ease}
+.ld-pct{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.3em;color:var(--muted);margin-top:.8rem}
+@keyframes fi{to{opacity:1}}
+
+/* ━━ PARTICLES ━━ */
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.pt{position:absolute;border-radius:50%;background:var(--gold);animation:float linear infinite;opacity:0}
+@keyframes float{
+  0%{transform:translateY(100vh) scale(0);opacity:0}
+  10%{opacity:.6}
+  90%{opacity:.2}
+  100%{transform:translateY(-20px) scale(1);opacity:0}
+}
+
+/* ━━ NAV ━━ */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:2rem 4rem;display:flex;align-items:center;justify-content:space-between;transition:padding .35s,background .35s,border-color .35s;border-bottom:1px solid transparent}
+nav.sc{padding:1.1rem 4rem;background:rgba(7,8,15,.9);backdrop-filter:blur(20px);border-bottom-color:var(--bdd)}
+.nl{font-family:'Cinzel',serif;font-size:1.15rem;letter-spacing:.45em;color:var(--white);text-decoration:none;position:relative;transition:letter-spacing .4s}
+.nl:hover{letter-spacing:.6em}
+.nl::before{content:'株式会社';position:absolute;top:-.85rem;left:0;font-size:.38rem;letter-spacing:.28em;color:var(--gold);font-family:'Noto Sans JP',sans-serif;font-weight:300}
+.nm{display:flex;gap:2.5rem;list-style:none}
+.nm a{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.22em;color:rgba(255,255,255,.48);text-decoration:none;transition:color .3s,letter-spacing .3s;text-transform:uppercase;position:relative}
+.nm a::after{content:'';position:absolute;bottom:-.3rem;left:0;right:0;height:1px;background:var(--gold);transform:scaleX(0);transition:transform .3s}
+.nm a:hover{color:var(--gold);letter-spacing:.3em}
+.nm a:hover::after{transform:scaleX(1)}
+.nc{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.22em;color:var(--gold);border:1px solid var(--bd);padding:.52rem 1.3rem;text-decoration:none;transition:background .3s,transform .2s;position:relative;overflow:hidden}
+.nc::before{content:'';position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .35s;z-index:-1}
+.nc:hover{color:var(--ink)}
+.nc:hover::before{transform:scaleX(1)}
+
+/* ━━ HERO ━━ */
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:0 4rem;position:relative;overflow:hidden}
+.ho{position:absolute;border-radius:50%;pointer-events:none}
+.ho1{width:900px;height:900px;background:radial-gradient(circle,rgba(201,168,76,.07) 0%,transparent 70%);top:-300px;right:-200px;animation:orbPulse 8s ease-in-out infinite}
+.ho2{width:600px;height:600px;background:radial-gradient(circle,rgba(18,26,120,.35) 0%,transparent 70%);bottom:-150px;left:-150px;animation:orbPulse 10s ease-in-out infinite reverse}
+@keyframes orbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.hg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);background-size:88px 88px;pointer-events:none;animation:gridDrift 20s linear infinite}
+@keyframes gridDrift{from{background-position:0 0}to{background-position:88px 88px}}
+.hvl{position:absolute;left:50%;top:5vh;width:1px;height:90vh;background:linear-gradient(to bottom,transparent,rgba(201,168,76,.2),transparent);pointer-events:none;animation:linePulse 3s ease-in-out infinite}
+@keyframes linePulse{0%,100%{opacity:.5}50%{opacity:1}}
+.hc{position:relative;z-index:1;max-width:880px;margin:0 auto;text-align:center}
+.hey{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.6rem;color:var(--gold);letter-spacing:.3em;margin-bottom:2.5rem;display:flex;align-items:center;justify-content:center;gap:1.2rem;opacity:0;animation:fsu 1s 1.4s forwards}
+.hey::before{content:'';display:none}
+@keyframes expandLine{to{width:2rem}}
+h1{font-family:'Cinzel',serif;font-size:clamp(4rem,10.5vw,9.5rem);line-height:.9;font-weight:600;letter-spacing:-.015em}
+.h1-v{opacity:0;animation:fsu 1s 1.6s forwards;display:block}
+.h1-arr{display:block;font-size:1.8rem;color:var(--gold);opacity:0;animation:fsu .5s 1.9s forwards,arrBounce 2s 2.5s ease-in-out infinite;margin:.2rem 0}
+@keyframes arrBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+.h1-r{opacity:0;animation:fsu 1s 2s forwards;display:block;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-l) 50%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:200% auto;animation:fsu 1s 2s forwards,shimmer 3s 3s linear infinite}
+@keyframes shimmer{to{background-position:200% center}}
+.hsub{margin-top:2.8rem;max-width:600px;font-size:.9rem;line-height:2.15;color:rgba(255,255,255,.5);opacity:0;animation:fsu 1s 2.3s forwards;margin-left:auto;margin-right:auto}
+.hsub em{font-style:italic;color:var(--gold-p);font-size:2rem;display:block;margin-bottom:1.2rem;font-family:'Cormorant Garamond',serif;letter-spacing:.05em}
+.hact{margin-top:3rem;display:flex;align-items:center;justify-content:center;gap:1.8rem;opacity:0;animation:fsu 1s 2.6s forwards}
+.bp{display:inline-flex;align-items:center;gap:.7rem;font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.28em;color:var(--ink);background:linear-gradient(135deg,var(--gold),var(--gold-l));padding:1rem 2.8rem;text-decoration:none;transition:transform .3s,box-shadow .3s;position:relative;overflow:hidden}
+.bp::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--gold-l),var(--gold));opacity:0;transition:opacity .3s}
+.bp:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(201,168,76,.3)}
+.bp:hover::before{opacity:1}
+.bp span{position:relative;z-index:1}
+.bg2{display:inline-flex;align-items:center;gap:.7rem;font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.28em;color:var(--gold);border:1px solid var(--bd);padding:1rem 2.2rem;text-decoration:none;transition:background .3s,transform .3s}
+.bg2:hover{background:rgba(201,168,76,.08);transform:translateY(-3px)}
+.bg2::after{content:'↓';display:inline-block;transition:transform .3s}
+.bg2:hover::after{transform:translateY(3px)}
+.hscr{position:absolute;bottom:3rem;right:4rem;writing-mode:vertical-rl;font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.35em;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:.9rem;animation:fi 1s 3s forwards;opacity:0}
+.hscr::after{content:'';width:1px;height:5rem;background:linear-gradient(to bottom,var(--gold),transparent);animation:sp 2.5s ease infinite}
+@keyframes sp{0%,100%{opacity:.3;transform:scaleY(.5)}50%{opacity:1;transform:scaleY(1)}}
+@keyframes fsu{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+
+/* ━━ MARQUEE ━━ */
+.mq-wrap{overflow:hidden;border-top:1px solid var(--bdd);border-bottom:1px solid var(--bdd);padding:.9rem 0;background:rgba(255,255,255,.015)}
+.mq-track{display:flex;width:max-content;animation:mq 25s linear infinite}
+.mq-track:hover{animation-play-state:paused}
+.mq-item{font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.35em;padding:0 2.5rem;color:var(--muted);white-space:nowrap;transition:color .3s}
+.mq-item.a{color:var(--gold);font-size:.5rem}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ━━ DIVIDER ━━ */
+.dv{display:flex;align-items:center;gap:2rem;padding:0 4rem}
+.dv::before,.dv::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--bd),transparent)}
+.dv span{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.7rem;color:var(--gold);letter-spacing:.3em;white-space:nowrap}
+
+/* ━━ SECTION ━━ */
+section{padding:8rem 4rem}
+.sl{font-family:'Cinzel',serif;font-size:.54rem;letter-spacing:.5em;color:var(--gold);text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:.9rem}
+.sl::before{content:'';width:1.4rem;height:1px;background:var(--gold)}
+.sh{font-family:'Cinzel',serif;font-size:clamp(1.8rem,3.5vw,3rem);font-weight:400;line-height:1.2}
+.sh em{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold)}
+
+/* ━━ MISSION ━━ */
+#mission{background:var(--deep);position:relative;overflow:hidden}
+.mission-bg-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Cinzel',serif;font-size:clamp(4rem,17vw,15rem);font-weight:600;color:rgba(255,255,255,.015);white-space:nowrap;pointer-events:none;letter-spacing:.08em;animation:bgTextFloat 8s ease-in-out infinite}
+@keyframes bgTextFloat{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-15px)}}
+.mg{display:grid;grid-template-columns:1fr 1.45fr;gap:6rem;align-items:start;max-width:1100px;position:relative;z-index:1}
+.sh em{display:block;font-size:1.2em;margin-top:.3rem}
+.quote-box{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.65rem;line-height:1.55;color:var(--gold-p);border-left:2px solid var(--gold);padding-left:1.6rem;margin-bottom:2rem;letter-spacing:.02em;position:relative}
+.quote-box::before{content:'';position:absolute;left:-1px;top:0;width:2px;height:0;background:var(--gold-l);animation:none}
+.quote-box.on::before{animation:lineGrow .8s ease forwards}
+@keyframes lineGrow{to{height:100%}}
+.mb p{font-size:.87rem;line-height:2.15;color:rgba(255,255,255,.54)}
+.mb p+p{margin-top:1.1rem}
+
+/* ━━ VISION ━━ */
+#vision{background:var(--navy);position:relative;overflow:hidden}
+#vision::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 70% at 50% 110%,rgba(201,168,76,.07),transparent 65%)}
+.vi-inner{max-width:820px;margin:0 auto;text-align:center;position:relative;z-index:1}
+.vi-inner h2{font-family:'Cinzel',serif;font-size:clamp(1.7rem,3.3vw,2.8rem);font-weight:400;line-height:1.35;margin-bottom:3rem}
+.vc{position:relative;padding:3.5rem;border:1px solid var(--bd);background:rgba(201,168,76,.025);margin-bottom:2.5rem;overflow:hidden;transition:background .4s,transform .3s}
+.vc:hover{background:rgba(201,168,76,.04);transform:translateY(-4px)}
+.vc::before,.vc::after{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:6rem;line-height:1;color:rgba(201,168,76,.12);position:absolute;transition:transform .5s,color .3s}
+.vc::before{content:'\201C';top:.3rem;left:1.4rem}
+.vc::after{content:'\201D';bottom:-1.8rem;right:1.4rem}
+.vc:hover::before{transform:scale(1.2) rotate(-5deg);color:rgba(201,168,76,.2)}
+.vc:hover::after{transform:scale(1.2) rotate(5deg);color:rgba(201,168,76,.2)}
+.vc p{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(1.15rem,2.2vw,1.65rem);line-height:1.7;color:var(--gold-p)}
+.vc .shine{position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(201,168,76,.06) 50%,transparent 60%);transform:translateX(-100%);transition:transform .8s}
+.vc:hover .shine{transform:translateX(100%)}
+.vb{font-size:.87rem;line-height:2.15;color:rgba(255,255,255,.5)}
+.vb em{font-style:italic;color:var(--gold-p);font-family:'Cormorant Garamond',serif;font-size:1.05em}
+
+/* ━━ VALUES ━━ */
+#values{background:var(--ink)}
+.vhd{max-width:540px;margin-bottom:5rem}
+.vhd p{font-size:.87rem;line-height:2;color:rgba(255,255,255,.46);margin-top:.8rem}
+.vlist{max-width:1100px}
+.vitem{display:grid;grid-template-columns:72px 210px 1fr;gap:3rem;align-items:start;padding:3rem 0;border-bottom:1px solid var(--bdd);position:relative;cursor:default;transition:padding-left .35s}
+.vitem::before{content:'';position:absolute;left:-4rem;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(201,168,76,.06),transparent);transition:width .5s}
+.vitem:hover::before{width:calc(100% + 8rem)}
+.vitem:hover{padding-left:.6rem}
+.vletter{font-family:'Cinzel',serif;font-size:4.5rem;font-weight:600;line-height:1;background:linear-gradient(135deg,var(--gold),var(--gold-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;transition:transform .4s,filter .4s}
+.vitem:hover .vletter{transform:scale(1.08);filter:brightness(1.2)}
+.vm h3{font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.2em;font-weight:400;margin-bottom:.4rem}
+.vm .vs{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.78rem;color:var(--gold);letter-spacing:.1em}
+.vtag{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.02rem;color:var(--gold-p);border-left:1px solid var(--bd);padding-left:1rem;margin-bottom:.9rem;display:block;transition:border-color .3s,padding-left .3s}
+.vitem:hover .vtag{border-color:var(--gold);padding-left:1.4rem}
+.vr p{font-size:.81rem;line-height:2;color:rgba(255,255,255,.48)}
+
+/* ━━ SERVICES ━━ */
+#services{background:var(--deep);position:relative;overflow:hidden}
+#services::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 50% at 100% 30%,rgba(201,168,76,.06),transparent 55%),radial-gradient(ellipse 40% 50% at 0% 80%,rgba(18,28,100,.18),transparent 50%)}
+.si{max-width:540px;margin-bottom:5rem;position:relative;z-index:1}
+.si p{font-size:.87rem;line-height:2;color:rgba(255,255,255,.46);margin-top:.8rem}
+.slist{display:flex;flex-direction:column;gap:2px;max-width:1100px;position:relative;z-index:1}
+.scard{display:grid;grid-template-columns:64px 1fr 44px;gap:2.5rem;align-items:center;padding:2.8rem 2.5rem;background:rgba(255,255,255,.014);border:1px solid var(--bdd);border-left:2px solid transparent;transition:all .35s;position:relative;overflow:hidden;cursor:default}
+.scard::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(201,168,76,.05),transparent);opacity:0;transition:opacity .35s}
+.scard:hover{border-left-color:var(--gold);background:rgba(201,168,76,.025);transform:translateX(4px)}
+.scard:hover::after{opacity:1}
+.scard .glow{position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,.12),transparent 70%);pointer-events:none;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s}
+.scard:hover .glow{opacity:1}
+.snum{font-family:'Cinzel',serif;font-size:2.4rem;font-weight:600;line-height:1;background:linear-gradient(135deg,var(--gold),var(--gold-l));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;opacity:.32;transition:opacity .3s,transform .3s}
+.scard:hover .snum{opacity:.8;transform:scale(1.1)}
+.sbody{position:relative;z-index:1}
+.scat{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.38em;color:var(--gold);margin-bottom:.5rem;text-transform:uppercase}
+.stit{font-family:'Cinzel',serif;font-size:clamp(.9rem,1.55vw,1.2rem);font-weight:400;line-height:1.3;margin-bottom:.65rem}
+.stagline{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.93rem;color:var(--gold-p);margin-bottom:.85rem;line-height:1.5}
+.sdesc{font-size:.81rem;line-height:1.95;color:rgba(255,255,255,.48);max-width:640px}
+.stag{display:inline-flex;align-items:center;gap:.38rem;margin-top:.9rem;font-family:'Cinzel',serif;font-size:.46rem;letter-spacing:.22em;color:var(--gold);border:1px solid var(--bd);padding:.26rem .68rem;transition:background .3s,color .3s}
+.stag::before{content:'◆';font-size:.33rem}
+.scard:hover .stag{background:rgba(201,168,76,.1)}
+.sarr{font-size:1.3rem;color:rgba(201,168,76,.22);transition:color .3s,transform .3s;position:relative;z-index:1}
+.scard:hover .sarr{color:var(--gold);transform:translateX(6px)}
+
+/* ━━ OUTLINE ━━ */
+#outline{background:var(--panel);position:relative;overflow:hidden}
+#outline::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 45% 60% at 0% 50%,rgba(201,168,76,.04),transparent 55%)}
+.og{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start;max-width:1100px;position:relative;z-index:1}
+.oh p{font-size:.87rem;line-height:2;color:rgba(255,255,255,.44);margin-top:.9rem}
+.ot{width:100%;border-collapse:collapse;margin-top:2.8rem}
+.ot tr{border-bottom:1px solid var(--bdd)}
+.ot tr:first-child{border-top:1px solid var(--bdd)}
+.ot td{padding:1.35rem 0;vertical-align:top;font-size:.84rem}
+.ot td:first-child{font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.28em;color:var(--gold);width:120px;padding-right:1.4rem;padding-top:1.55rem}
+.ot td:last-child{line-height:1.85;color:rgba(255,255,255,.68)}
+.ot tr{transition:background .2s}
+.ot tr:hover{background:rgba(201,168,76,.03)}
+.ot a{color:var(--gold-p);text-decoration:none;transition:color .3s}
+.ot a:hover{color:var(--gold)}
+.cpanel{background:rgba(201,168,76,.035);border:1px solid var(--bd);padding:2.2rem;transition:border-color .3s}
+.cpanel:hover{border-color:rgba(201,168,76,.3)}
+.cpanel h3{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.35em;color:var(--gold);margin-bottom:1.6rem;display:flex;align-items:center;gap:.8rem}
+.cpanel h3::before{content:'';width:.9rem;height:1px;background:var(--gold)}
+.crow{display:flex;align-items:flex-start;gap:1.1rem;padding:.85rem 0;border-bottom:1px solid var(--bdd);transition:padding-left .25s}
+.crow:last-child{border-bottom:none}
+.crow:hover{padding-left:.4rem}
+.cicon{font-size:.75rem;color:var(--gold);opacity:.65;width:1.1rem;flex-shrink:0;padding-top:.12rem;transition:opacity .3s,transform .3s}
+.crow:hover .cicon{opacity:1;transform:scale(1.2)}
+.cdet{display:flex;flex-direction:column;gap:.18rem}
+.clbl{font-family:'Cinzel',serif;font-size:.45rem;letter-spacing:.28em;color:var(--muted)}
+.cval{font-size:.84rem;color:rgba(255,255,255,.72);line-height:1.7}
+.cval a{color:var(--gold-p);text-decoration:none;transition:color .3s}
+.cval a:hover{color:var(--gold)}
+.cnote{margin-top:1.4rem;padding:1.4rem 1.8rem;border:1px solid var(--bdd);background:rgba(255,255,255,.01)}
+.cnote p{font-size:.76rem;line-height:2;color:rgba(255,255,255,.38)}
+.cnote em{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold-p)}
+
+/* ━━ CTA ━━ */
+#cta{background:var(--navy);text-align:center;padding:10rem 4rem;position:relative;overflow:hidden}
+.cta-orb{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,.08),transparent 70%);animation:ctaPulse 4s ease-in-out infinite}
+@keyframes ctaPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6}50%{transform:translate(-50%,-50%) scale(1.15);opacity:1}}
+.cta-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:800px;height:800px;border-radius:50%;border:1px solid rgba(201,168,76,.05);animation:ctaRing 6s linear infinite}
+@keyframes ctaRing{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.cta-inner{position:relative;z-index:1;max-width:680px;margin:0 auto}
+.cta-inner h2{font-family:'Cinzel',serif;font-size:clamp(2rem,5vw,4rem);font-weight:400;line-height:1.2;margin-bottom:1rem}
+.cta-inner h2 em{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.1em;display:block;background:linear-gradient(135deg,var(--gold),var(--gold-l),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:200% auto;animation:shimmer2 3s linear infinite}
+@keyframes shimmer2{to{background-position:200% center}}
+.cta-inner p{font-size:.9rem;line-height:2;color:rgba(255,255,255,.45);margin-bottom:3rem}
+.cbtns{display:flex;align-items:center;justify-content:center;gap:1.5rem}
+
+/* ━━ FOOTER ━━ */
+footer{background:var(--ink);border-top:1px solid var(--bdd);padding:3rem 4rem;display:flex;align-items:center;justify-content:space-between}
+.fleft{display:flex;flex-direction:column;gap:.38rem}
+.flogo{font-family:'Cinzel',serif;font-size:.95rem;letter-spacing:.45em;transition:letter-spacing .4s}
+.flogo:hover{letter-spacing:.6em}
+.ftag{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.76rem;color:var(--gold);letter-spacing:.2em}
+.fcopy{font-size:.55rem;color:var(--muted);letter-spacing:.1em;margin-top:.15rem}
+.flinks{display:flex;gap:2rem}
+.flinks a{font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.18em;color:rgba(255,255,255,.32);text-decoration:none;transition:color .3s,letter-spacing .3s}
+.flinks a:hover{color:var(--gold);letter-spacing:.28em}
+
+/* ━━ REVEAL ━━ */
+.r{opacity:0;transform:translateY(36px);transition:opacity .9s ease,transform .9s ease}
+.r.on{opacity:1;transform:translateY(0)}
+.d1{transition-delay:.12s}.d2{transition-delay:.24s}.d3{transition-delay:.36s}.d4{transition-delay:.48s}
+.r-left{opacity:0;transform:translateX(-40px);transition:opacity .9s ease,transform .9s ease}
+.r-left.on{opacity:1;transform:translateX(0)}
+.r-right{opacity:0;transform:translateX(40px);transition:opacity .9s ease,transform .9s ease}
+.r-right.on{opacity:1;transform:translateX(0)}
+.r-scale{opacity:0;transform:scale(.92);transition:opacity .9s ease,transform .9s ease}
+.r-scale.on{opacity:1;transform:scale(1)}
+
+/* ━━ RESPONSIVE ━━ */
+@media(max-width:960px){
+  nav,nav.sc{padding-left:1.8rem;padding-right:1.8rem}
+  .nm,.nc{display:none}
+  #hero,section,footer,.dv{padding-left:1.8rem;padding-right:1.8rem}
+  .mg{grid-template-columns:1fr;gap:2.5rem}
+  .vitem{grid-template-columns:46px 1fr;grid-template-rows:auto auto;gap:1.2rem}
+  .vr{grid-column:2}
+  .scard{grid-template-columns:46px 1fr;gap:1.5rem}
+  .sarr{display:none}
+  .og{grid-template-columns:1fr;gap:2.5rem}
+  .cbtns{flex-direction:column}
+  footer{flex-direction:column;gap:1.8rem;text-align:center}
+  .flinks{justify-content:center;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+<div id="particles"></div>
+
+<!-- ━━ LOADER ━━ -->
+<div id="ld">
+  <div class="ll"><span>V</span><span>I</span><span>R</span><span>E</span></div>
+  <p class="ls">Vision to Real</p>
+  <div class="lb"><div class="lbf" id="lf"></div></div>
+  <div class="ld-pct" id="ldpct">0%</div>
+</div>
+
+<!-- ━━ NAV ━━ -->
+<nav id="nv">
+  <a href="#" class="nl">VIRE</a>
+  <ul class="nm">
+    <li><a href="#mission">Mission</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#values">Values</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#outline">会社概要</a></li>
+  </ul>
+  <a href="#cta" class="nc">お問い合わせ</a>
+</nav>
+
+<!-- ━━ HERO ━━ -->
+<section id="hero">
+  <div class="ho ho1"></div>
+  <div class="ho ho2"></div>
+  <div class="hg"></div>
+  <div class="hvl"></div>
+  <div class="hc">
+    <p class="hey">— 株式会社VIRE —</p>
+    <p class="hsub">
+      <em>「想像の翼を、実行の足跡へ。」</em><br><br>
+      世の中には素晴らしいアイデアがあっても、<br>
+      形にできず消えてしまうものが多々ある。<br>
+      VIREは、その「形にできない」という壁を壊す。
+    </p>
+    <div class="hact">
+      <a href="#mission" class="bp"><span>OUR STORY</span></a>
+      <a href="#services" class="bg2">SERVICES</a>
+    </div>
+  </div>
+  <div class="hscr">SCROLL</div>
+</section>
+
+<!-- ━━ MARQUEE ━━ -->
+<div class="mq-wrap">
+  <div class="mq-track">
+    <span class="mq-item">VISION TO REAL</span><span class="mq-item a">✦</span>
+    <span class="mq-item">人材紹介</span><span class="mq-item a">✦</span>
+    <span class="mq-item">SALES DX</span><span class="mq-item a">✦</span>
+    <span class="mq-item">AI SOLUTION</span><span class="mq-item a">✦</span>
+    <span class="mq-item">MAKE A KNOT</span><span class="mq-item a">✦</span>
+    <span class="mq-item">VERACITY</span><span class="mq-item a">✦</span>
+    <span class="mq-item">INSIGHT</span><span class="mq-item a">✦</span>
+    <span class="mq-item">RELENTLESS</span><span class="mq-item a">✦</span>
+    <span class="mq-item">EMPOWERMENT</span><span class="mq-item a">✦</span>
+    <span class="mq-item">VISION TO REAL</span><span class="mq-item a">✦</span>
+    <span class="mq-item">人材紹介</span><span class="mq-item a">✦</span>
+    <span class="mq-item">SALES DX</span><span class="mq-item a">✦</span>
+    <span class="mq-item">AI SOLUTION</span><span class="mq-item a">✦</span>
+    <span class="mq-item">MAKE A KNOT</span><span class="mq-item a">✦</span>
+    <span class="mq-item">VERACITY</span><span class="mq-item a">✦</span>
+    <span class="mq-item">INSIGHT</span><span class="mq-item a">✦</span>
+    <span class="mq-item">RELENTLESS</span><span class="mq-item a">✦</span>
+    <span class="mq-item">EMPOWERMENT</span><span class="mq-item a">✦</span>
+  </div>
+</div>
+
+<div class="dv"><span>— Mission —</span></div>
+
+<!-- ━━ MISSION ━━ -->
+<section id="mission">
+  <div class="mission-bg-text">MISSION</div>
+  <div class="mg">
+    <div class="r-left">
+      <div class="sl">Mission</div>
+      <h2 class="sh">VIREが<br>この世に<br><em>存在する理由</em></h2>
+    </div>
+    <div class="r-right d1">
+      <div class="quote-box">「想像の翼を、<br>実行の足跡へ。」</div>
+      <div class="mb">
+        <p>世の中には素晴らしいアイデア（Vision）があっても、形にできず消えてしまうものが多々あります。</p>
+        <p>VIREは、その「形にできない」という壁を壊し、誰もが理想を現実にできる社会を作るという決意を持って存在します。</p>
+        <p>私たちはただのサービス提供者ではなく、あなたのVisionをRealへと変える、変革のパートナーです。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="dv"><span>— Vision —</span></div>
+
+<!-- ━━ VISION ━━ -->
+<section id="vision">
+  <div class="sl r" style="justify-content:center">Vision</div>
+  <div class="vi-inner r-scale d1">
+    <h2>VIREが描く<br><span style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold)">10年後の世界</span></h2>
+    <div class="vc">
+      <div class="shine"></div>
+      <p>「すべての挑戦者が、確信を持って<br>一歩を踏み出せる世界を創る。」</p>
+    </div>
+    <p class="vb">
+      「できるだろうか」という疑念を、「できる」という揺るぎない確信へ。VIREが提供する確信が引力となり、次々と新たな挑戦を引き寄せ、形にしていく。<br><br>
+      10年後、私たちは「誰もが自分の可能性を疑わない社会」のインフラになります。<br><br>
+      <em>「たぶんできる」ではなく「VIREとならできる」という確信を提供し、挑戦の総量を増やすことを目指します。</em>
+    </p>
+  </div>
+</section>
+
+<div class="dv"><span>— Values —</span></div>
+
+<!-- ━━ VALUES ━━ -->
+<section id="values">
+  <div class="vhd r">
+    <div class="sl">Values</div>
+    <h2 class="sh">VIREが<br>大切にする姿勢</h2>
+    <p>私たちを動かす4つの指針。V・I・R・E、それぞれの文字がVIREそのものを定義します。</p>
+  </div>
+  <div class="vlist">
+    <div class="vitem r">
+      <div class="vletter">V</div>
+      <div class="vm"><h3>VERACITY</h3><div class="vs">誠実・真実 / Value Creation</div></div>
+      <div class="vr"><span class="vtag">「誠実に向き合い、真に求められる答えを出す。」</span><p>耳障りのいい言葉だけでなく、現実を変えるための本質的な課題に向き合う。単なる利益の追求ではなく、社会の本質的な課題に真摯に向き合います。目先の流行に流されず、10年後・20年後の社会に「あってよかった」と思われる真の価値を創造します。</p></div>
+    </div>
+    <div class="vitem r d1">
+      <div class="vletter">I</div>
+      <div class="vm"><h3>INSIGHT</h3><div class="vs">洞察 / Inclusive Insight</div></div>
+      <div class="vr"><span class="vtag">「個の理想を、社会の希望へ。」</span><p>表面的な悩みではなく、その奥にある真の理想を見抜く。目の前の顧客の悩みだけでなく、その背後にある社会構造までを洞察します。一人ひとりの「理想」が実現されることが、多様な人々が輝く豊かな社会の実現につながります。</p></div>
+    </div>
+    <div class="vitem r d2">
+      <div class="vletter">R</div>
+      <div class="vm"><h3>RELENTLESS</h3><div class="vs">絶え間ない / Radical Resilience</div></div>
+      <div class="vr"><span class="vtag">「困難を、変革の起点に変える。」</span><p>「Real（現実）」になるその瞬間まで、決して歩みを止めない。理想を現実にする過程で社会の壁にぶつかることもありますが、私たちは絶え間なく挑み続け、困難を乗り越えることで社会の仕組み自体をアップデートしていく「しなやかな強さ」を体現します。</p></div>
+    </div>
+    <div class="vitem r d3">
+      <div class="vletter">E</div>
+      <div class="vm"><h3>EMPOWERMENT</h3><div class="vs">力を与える / Ethical Empowerment</div></div>
+      <div class="vr"><span class="vtag">「知を分かち、挑戦の連鎖を生む。」</span><p>自らがやるだけでなく、相手が自走できる力を授ける。特定の誰かが独占する力ではなく、誰もが自走できる力を広く授けます。次世代のリーダーを育成し、挑戦が挑戦を呼ぶ健全なエコシステムを構築することで、持続可能な未来への貢献を果たします。</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="dv"><span>— Services —</span></div>
+
+<!-- ━━ SERVICES ━━ -->
+<section id="services">
+  <div class="si r">
+    <div class="sl">Services</div>
+    <h2 class="sh">VIREの<br><em>2つの事業領域</em></h2>
+    <p>Visionを持つすべての人・企業のために。人材・AIという2つの軸で、理想を現実へと変えます。</p>
+  </div>
+  <div class="slist">
+    <div class="scard r">
+      <div class="glow"></div>
+      <div class="snum">01</div>
+      <div class="sbody">
+        <div class="scat">Human Capital</div>
+        <div class="stit">人材紹介事業 — 次世代キャリアマッチングサービス</div>
+        <div class="stagline">「一人ひとりに、最高の伴走者を。」</div>
+        <p class="sdesc">多くの就活エージェントが存在する現代、自分に本当に合った担当者を見つけるのは容易ではありません。VIREは、学生一人ひとりの価値観やキャリア観を深く理解し、厳選したプロの就活エージェントへと繋ぐ「架け橋」となります。</p>
+        <span class="stag">Career Matching</span>
+      </div>
+      <div class="sarr">→</div>
+    </div>
+    <div class="scard r d1">
+      <div class="glow"></div>
+      <div class="snum">02</div>
+      <div class="sbody">
+        <div class="scat">Tech &amp; AI</div>
+        <div class="stit">AI・システムソリューション事業</div>
+        <div class="stagline">「未来のスタンダードを、今、実装する。」</div>
+        <p class="sdesc">属人化した業務や、アナログなプロセスが、企業の成長を止めてはいけません。VIREは、最新の生成AIを活用した社内業務の自動化支援、および自社SaaSの開発を行っています。私たちが目指すのは「人がよりクリエイティブな仕事に集中できる環境」の構築。現場の不便をテクノロジーで解決し、企業の生産性を劇的に向上させます。</p>
+        <span class="stag">AI / SaaS</span>
+      </div>
+      <div class="sarr">→</div>
+    </div>
+  </div>
+</section>
+
+<div class="dv"><span>— Company —</span></div>
+
+<!-- ━━ OUTLINE ━━ -->
+<section id="outline">
+  <div class="og">
+    <div class="r-left">
+      <div class="sl">Company</div>
+      <h2 class="sh">会社概要<br><em>Company Outline</em></h2>
+      <p class="oh">VIREは「Vision to Real」を掲げ、東京・銀座を拠点に事業を展開しています。すべての挑戦者が確信を持って一歩を踏み出せる世界を目指し、3つの事業領域で価値を創造します。</p>
+      <table class="ot">
+        <tr><td>会社名</td><td>株式会社VIRE</td></tr>
+        <tr><td>代表者</td><td>代表取締役&ensp;小間 響</td></tr>
+        <tr><td>所在地</td><td>〒104-0061<br>東京都中央区銀座１丁目１２<br>N&amp;E BLD. 6F</td></tr>
+        <tr><td>電話</td><td><a href="tel:08020011447">080-2001-1447</a></td></tr>
+        <tr><td>メール</td><td><a href="mailto:hibiki@vire-com.net">hibiki@vire-com.net</a></td></tr>
+        <tr><td>事業内容</td><td>人材紹介事業 / AI・システムソリューション事業</td></tr>
+      </table>
+    </div>
+    <div class="r-right d1">
+      <div class="cpanel">
+        <h3>Contact Information</h3>
+        <div class="crow"><div class="cicon">📍</div><div class="cdet"><span class="clbl">ADDRESS</span><span class="cval">〒104-0061 東京都中央区銀座１丁目１２<br>N&amp;E BLD. 6F</span></div></div>
+        <div class="crow"><div class="cicon">✉</div><div class="cdet"><span class="clbl">EMAIL</span><span class="cval"><a href="mailto:hibiki@vire-com.net">hibiki@vire-com.net</a></span></div></div>
+        <div class="crow"><div class="cicon">☏</div><div class="cdet"><span class="clbl">TEL</span><span class="cval"><a href="tel:08020011447">080-2001-1447</a></span></div></div>
+        <div class="crow"><div class="cicon">◎</div><div class="cdet"><span class="clbl">REPRESENTATIVE</span><span class="cval">小間 響 / Hibiki Koma</span></div></div>
+      </div>
+      <div class="cnote"><p>お仕事のご依頼・ご相談・採用に関するお問い合わせは、メールまたはお電話にてお気軽にご連絡ください。<br><em>担当者より2営業日以内にご返信いたします。</em></p></div>
+    </div>
+  </div>
+</section>
+
+<div class="dv"><span>— Contact —</span></div>
+
+<!-- ━━ CTA ━━ -->
+<section id="cta">
+  <div class="cta-orb"></div>
+  <div class="cta-ring"></div>
+  <div class="cta-inner r-scale">
+    <h2>あなたのVisionを、<br><em>共にRealへ。</em></h2>
+    <p>VIREとともに、理想を現実に変えませんか。<br>まずはお気軽にお問い合わせください。</p>
+    <div class="cbtns">
+      <a href="mailto:hibiki@vire-com.net" class="bp"><span>メールで問い合わせる</span></a>
+      <a href="tel:08020011447" class="bg2">電話する</a>
+    </div>
+  </div>
+</section>
+
+<!-- ━━ FOOTER ━━ -->
+<footer>
+  <div class="fleft">
+    <span class="flogo">VIRE</span>
+    <span class="ftag">Vision to Real</span>
+    <span class="fcopy">© 2025 株式会社VIRE. All Rights Reserved.</span>
+  </div>
+  <nav class="flinks">
+    <a href="#mission">Mission</a>
+    <a href="#vision">Vision</a>
+    <a href="#values">Values</a>
+    <a href="#services">Services</a>
+    <a href="#outline">会社概要</a>
+    <a href="#cta">Contact</a>
+  </nav>
+</footer>
+
+<script>
+// ━━ CURSOR
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';
+  setTimeout(()=>{cur2.style.left=e.clientX+'px';cur2.style.top=e.clientY+'px'},90);
+});
+document.querySelectorAll('a,button,.scard,.vitem').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+});
+
+// ━━ SERVICE CARD GLOW
+document.querySelectorAll('.scard').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const g=card.querySelector('.glow');
+    g.style.left=(e.clientX-r.left)+'px';
+    g.style.top=(e.clientY-r.top)+'px';
+  });
+});
+
+// ━━ PARTICLES
+const pc=document.getElementById('particles');
+function mkPt(){
+  const p=document.createElement('div');
+  p.className='pt';
+  const sz=Math.random()*3+1;
+  p.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;animation-duration:${Math.random()*12+8}s;animation-delay:${Math.random()*5}s;opacity:${Math.random()*.5+.1}`;
+  pc.appendChild(p);
+  setTimeout(()=>p.remove(),(parseFloat(p.style.animationDuration)+parseFloat(p.style.animationDelay))*1000+500);
+}
+setInterval(mkPt,600);
+
+// ━━ LOADER
+let pct=0;
+const ldpct=document.getElementById('ldpct');
+const pctInt=setInterval(()=>{
+  pct=Math.min(100,pct+Math.random()*12+3);
+  ldpct.textContent=Math.floor(pct)+'%';
+  if(pct>=100)clearInterval(pctInt);
+},80);
+window.addEventListener('load',()=>{
+  document.getElementById('lf').style.width='100%';
+  setTimeout(()=>document.getElementById('ld').classList.add('out'),2000);
+});
+
+// ━━ NAV SCROLL
+window.addEventListener('scroll',()=>{
+  document.getElementById('nv').classList.toggle('sc',window.scrollY>55);
+},{passive:true});
+
+// ━━ REVEAL
+const obs=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');if(e.target.classList.contains('quote-box'))e.target.classList.add('on')}});
+},{threshold:0.1});
+document.querySelectorAll('.r,.r-left,.r-right,.r-scale').forEach(el=>obs.observe(el));
+
+// ━━ PARALLAX ORB
+document.addEventListener('mousemove',e=>{
+  const x=(e.clientX/window.innerWidth-.5)*20;
+  const y=(e.clientY/window.innerHeight-.5)*20;
+  document.querySelectorAll('.ho').forEach((o,i)=>{
+    o.style.transform=`translate(${x*(i+1)*.5}px,${y*(i+1)*.5}px)`;
+  });
+});
+
+// ━━ COUNTER ANIMATION (Numbers)
+function animCount(el,target,dur=1500){
+  let start=null;
+  function step(ts){
+    if(!start)start=ts;
+    const p=Math.min((ts-start)/dur,1);
+    el.textContent=Math.floor(p*target);
+    if(p<1)requestAnimationFrame(step);
+    else el.textContent=target;
+  }
+  requestAnimationFrame(step);
+}
+</script>
+</body>
+</html>
